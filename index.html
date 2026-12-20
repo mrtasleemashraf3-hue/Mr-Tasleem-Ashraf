@@ -1,508 +1,267 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="hi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>AI Flexi Assistant - Full Single File</title>
-  <style>
-    :root {
-      --bg: #020b14;
-      --panel: #041526;
-      --cyan: #00e5ff;
-      --cyan2: #009ec2;
-      --green: #00ff88;
-      --pink: #ff3366;
-      --amber: #ffbe2e;
-      --text: #e6fbff;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Segoe UI", Roboto, Arial, sans-serif; }
-    body {
-      background: radial-gradient(circle at top, #072742 0%, var(--bg) 70%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 12px;
-      display: flex;
-      justify-content: center;
-    }
-    .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
-    .card {
-      background: rgba(4, 21, 38, 0.94);
-      border: 1px solid rgba(0, 229, 255, 0.45);
-      border-radius: 16px;
-      padding: 14px;
-      box-shadow: 0 0 24px rgba(0, 229, 255, 0.12);
-    }
-    .top-bar {
-      display: flex; justify-content: space-between; align-items: center;
-      font-size: 0.78rem; color: var(--cyan); letter-spacing: 1px; margin-bottom: 10px;
-    }
-    .face-box { display: flex; justify-content: center; align-items: center; margin: 6px 0 12px; }
-    #faceCanvas {
-      width: 230px; height: 230px; border-radius: 18px;
-      background: #010912; border: 1px solid rgba(0, 229, 255, 0.45);
-    }
-    .wave-label { display: flex; justify-content: space-between; font-size: 0.74rem; color: #79d8ec; margin-bottom: 4px; }
-    #waveCanvas {
-      width: 100%; height: 58px; border-radius: 10px;
-      background: #010912; border: 1px solid rgba(0, 229, 255, 0.3);
-    }
-    .status-pill {
-      margin: 12px auto 0; padding: 7px 14px; border-radius: 999px;
-      font-size: 0.82rem; font-weight: 700; text-align: center;
-      border: 1px solid rgba(0, 255, 136, 0.5); color: var(--green); background: rgba(0, 255, 136, 0.08);
-    }
-    .status-pill.listening { color: #ff7b9c; border-color: rgba(255, 51, 102, 0.7); background: rgba(255, 51, 102, 0.14); }
-    .status-pill.speaking { color: var(--cyan); border-color: rgba(0, 229, 255, 0.7); background: rgba(0, 229, 255, 0.14); }
-    .status-pill.error { color: var(--amber); border-color: rgba(255, 190, 46, 0.7); background: rgba(255, 190, 46, 0.12); }
-    .controls { display: grid; grid-template-columns: 1fr 58px; gap: 10px; margin-top: 12px; }
-    .mic-btn {
-      border: none; border-radius: 14px; padding: 15px 12px; font-size: 1rem; font-weight: 800; cursor: pointer;
-      background: linear-gradient(90deg, #00c6ff, #00e5ff); color: #02101c;
-    }
-    .mic-btn.listening { background: linear-gradient(90deg, #ff2e63, #ff6584); color: #fff; }
-    .icon-btn {
-      border: 1px solid rgba(0, 229, 255, 0.5); border-radius: 14px;
-      background: #072238; color: var(--cyan); font-size: 1.25rem; cursor: pointer;
-    }
-    .icon-btn.muted { border-color: rgba(255, 51, 102, 0.75); background: rgba(255, 51, 102, 0.18); color: #ff7b9c; }
-    .sub-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    .chip {
-      border: 1px solid rgba(0, 229, 255, 0.4); background: rgba(0, 229, 255, 0.09); color: var(--cyan);
-      padding: 6px 11px; border-radius: 999px; font-size: 0.78rem; cursor: pointer;
-    }
-    .chip.active { background: rgba(0, 255, 136, 0.18); border-color: var(--green); color: var(--green); }
-    .console-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .console-head h3 { font-size: 0.85rem; color: var(--cyan); letter-spacing: 1px; }
-    .clear-btn {
-      border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: #cfeff7;
-      padding: 4px 10px; border-radius: 8px; font-size: 0.75rem; cursor: pointer;
-    }
-    .chat {
-      height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      padding: 6px; border-radius: 10px; background: #010912; border: 1px solid rgba(0, 229, 255, 0.22);
-    }
-    .msg { padding: 8px 11px; border-radius: 10px; font-size: 0.88rem; line-height: 1.45; max-width: 92%; word-break: break-word; }
-    .msg.user { align-self: flex-end; background: rgba(0, 158, 194, 0.25); border: 1px solid rgba(0, 229, 255, 0.5); }
-    .msg.ai { align-self: flex-start; background: rgba(0, 255, 136, 0.1); border: 1px solid rgba(0, 255, 136, 0.35); color: #d6fff0; }
-    .input-row { display: flex; gap: 8px; margin-top: 10px; }
-    .input-row input {
-      flex: 1; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(0, 229, 255, 0.45);
-      background: #010912; color: #fff; font-size: 0.95rem; outline: none;
-    }
-    .input-row button { border: none; border-radius: 10px; padding: 0 16px; background: var(--cyan2); color: #fff; font-weight: 700; cursor: pointer; }
-    .diag { margin-top: 8px; font-size: 0.75rem; color: #9bd6e6; line-height: 1.35; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AI Flexi Assistant</title>
+<style>
+:root{--c:#00e5ff;--g:#00ff88;--p:#ff4d79;--a:#ffbe2e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:"Segoe UI",Roboto,Arial,sans-serif}
+body{background:radial-gradient(circle at top,#072742,#020b14 70%);color:#e6fbff;min-height:100vh;padding:12px;display:flex;justify-content:center}
+.app{width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px}
+.card{background:rgba(4,21,38,.94);border:1px solid rgba(0,229,255,.45);border-radius:16px;padding:14px}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--c);margin-bottom:8px}
+.top button{background:none;border:1px solid var(--c);color:var(--c);border-radius:8px;padding:3px 9px;cursor:pointer}
+canvas{display:block;background:#010912;border:1px solid rgba(0,229,255,.35);border-radius:14px}
+#face{width:200px;height:200px;margin:6px auto 10px}
+#wave{width:100%;height:50px}
+.pill{margin-top:10px;padding:7px;border-radius:99px;font-size:.82rem;font-weight:700;text-align:center;border:1px solid var(--g);color:var(--g);background:rgba(0,255,136,.08)}
+.pill.l{color:var(--p);border-color:var(--p);background:rgba(255,51,102,.14)}
+.pill.s{color:var(--c);border-color:var(--c);background:rgba(0,229,255,.14)}
+.pill.e{color:var(--a);border-color:var(--a);background:rgba(255,190,46,.12)}
+.row{display:grid;grid-template-columns:1fr 54px;gap:10px;margin-top:10px}
+.mic{border:0;border-radius:14px;padding:14px;font-size:1rem;font-weight:800;cursor:pointer;background:linear-gradient(90deg,#00c6ff,#00e5ff);color:#02101c}
+.mic.l{background:linear-gradient(90deg,#ff2e63,#ff6584);color:#fff}
+.ib{border:1px solid var(--c);border-radius:14px;background:#072238;color:var(--c);font-size:1.2rem;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.chip{border:1px solid rgba(0,229,255,.4);background:rgba(0,229,255,.09);color:var(--c);padding:6px 11px;border-radius:99px;font-size:.78rem;cursor:pointer}
+.diag{margin-top:8px;font-size:.74rem;color:#9bd6e6}
+.ch{height:210px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:6px;border-radius:10px;background:#010912;border:1px solid rgba(0,229,255,.22)}
+.m{padding:8px 11px;border-radius:10px;font-size:.88rem;line-height:1.45;max-width:92%;word-break:break-word}
+.m.u{align-self:flex-end;background:rgba(0,158,194,.25);border:1px solid rgba(0,229,255,.5)}
+.m.a{align-self:flex-start;background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.35)}
+.in{display:flex;gap:8px;margin-top:10px}
+.in input,.f input,.f textarea{flex:1;padding:11px;border-radius:10px;border:1px solid rgba(0,229,255,.45);background:#010912;color:#fff;font-size:.95rem;outline:0;width:100%}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:#009ec2;color:#fff;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;font-size:.85rem}
+.btn.g{background:#0a8f55}.btn.r{background:#c8294f}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:78vh;overflow-y:auto;background:#031322;border-top:2px solid var(--c);border-radius:20px 20px 0 0;padding:14px;z-index:50;display:none;box-shadow:0 -10px 40px #000}
+#sheet h3{color:var(--c);font-size:.95rem;margin-bottom:10px;display:flex;justify-content:space-between}
+#sheet img,#sheet video{width:100%;border-radius:12px;margin-bottom:8px;background:#000}
+.f{display:flex;flex-direction:column;gap:8px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#orb{position:fixed;right:16px;bottom:16px;width:62px;height:62px;border-radius:50%;background:radial-gradient(#00e5ff,#006a80);border:2px solid #fff;font-size:1.6rem;display:none;align-items:center;justify-content:center;z-index:60;cursor:pointer;animation:pl 1.6s infinite}
+#orb.l{background:radial-gradient(#ff4d79,#7a1230)}
+@keyframes pl{50%{box-shadow:0 0 0 14px rgba(0,229,255,.15)}}
+#start{position:fixed;inset:0;background:rgba(2,11,20,.95);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px;font-size:1.1rem;color:var(--c)}
+</style>
 </head>
 <body>
-  <div class="app">
-    <div class="card">
-      <div class="top-bar">
-        <span>CYBERNETIC AI CORE</span>
-        <span id="voiceBadge">V2.1 • HI-IN</span>
-      </div>
+<div id="start"><div style="font-size:3rem">🤖</div><div>AI FLEXI से बात करने के लिए<br>नीचे बटन दबाएँ</div><button class="btn" style="font-size:1.1rem;padding:14px 26px" id="startBtn">🎙️ बातचीत शुरू करें</button><div style="font-size:.75rem;color:#79d8ec">Chrome में खोलें। माइक की अनुमति "Allow" करें।</div></div>
 
-      <div class="face-box">
-        <canvas id="faceCanvas" width="260" height="260"></canvas>
-      </div>
+<div class="app" id="app">
+<div class="card">
+<div class="top"><span>CYBERNETIC AI CORE</span><button id="minBtn">⬇ छोटा करें</button></div>
+<canvas id="face" width="260" height="260"></canvas>
+<canvas id="wave" width="460" height="50"></canvas>
+<div id="pill" class="pill">● SYSTEM READY - IDLE</div>
+<div class="row"><button id="mic" class="mic">🎙️ बातचीत चालू</button><button id="mute" class="ib">🔊</button></div>
+<div class="chips">
+<span class="chip" onclick="ask('एक सुंदर पहाड़ की तस्वीर बनाओ')">🖼️ तस्वीर</span>
+<span class="chip" onclick="ask('समुद्र की कार्टून वीडियो बनाओ')">🎬 वीडियो</span>
+<span class="chip" onclick="ask('फोन नंबर पर कॉल करो')">📞 कॉल</span>
+<span class="chip" onclick="ask('मैसेज भेजो')">💬 मैसेज</span>
+<span class="chip" onclick="ask('चेहरा स्कैन करो')">📷 स्कैन</span>
+<span class="chip" onclick="ask('यूट्यूब ट्रेंडिंग वीडियो')">🔥 ट्रेंडिंग</span>
+<span class="chip" onclick="ask('टिकटॉक खोलो')">TikTok</span>
+<span class="chip" onclick="ask('टिकटॉक सेटिंग')">TikTok सेटिंग</span>
+<span class="chip" onclick="ask('यूट्यूब सेटिंग')">YT सेटिंग</span>
+<span class="chip" onclick="testVoice()">Test Voice</span>
+</div>
+<div id="diag" class="diag">Ready</div>
+</div>
+<div class="card">
+<div class="top"><span>INTERACTION CONSOLE</span><button id="clr">CLEAR</button></div>
+<div id="chat" class="ch"><div class="m a">🤖 <b>AI FLEXI:</b> नमस्ते! मैं आपसे बात करने के लिए तैयार हूँ।</div></div>
+<div class="in"><input id="txt" placeholder="यहाँ लिखें..."><button class="btn" id="send">SEND</button></div>
+</div>
+</div>
 
-      <div class="wave-label">
-        <span>AUDIO SPECTRUM / VOICE ACTIVITY</span>
-        <span id="waveState">IDLE</span>
-      </div>
-      <canvas id="waveCanvas" width="460" height="64"></canvas>
+<div id="sheet"></div>
+<div id="orb">🤖</div>
 
-      <div id="statusPill" class="status-pill">● SYSTEM READY - IDLE</div>
+<script>
+const $=id=>document.getElementById(id);
+const fc=$("face").getContext("2d"),wc=$("wave").getContext("2d");
+let muted=false,listening=false,speaking=false,auto=false,busy=false,t=0,voices=[],hist=[];
+const audio=new Audio();
+const KB={"मोहित":"मोहित शेरघाटी, सामोद बीघा गांव, गया के युवा डेवलपर हैं, जिन्होंने AI फ्लेक्सी असिस्टेंट बनाया है।"};
 
-      <div class="controls">
-        <button id="micBtn" class="mic-btn">🎙️ SPEAK NOW (बोलें)</button>
-        <button id="muteBtn" class="icon-btn" title="Mute / Unmute">🔊</button>
-      </div>
+function setStatus(x,m){ $("pill").textContent="● "+x; $("pill").className="pill "+(m||""); }
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function addMsg(r,x){ const d=document.createElement("div"); d.className="m "+(r=="u"?"u":"a");
+  d.innerHTML=(r=="u"?"👤 <b>आप:</b> ":"🤖 <b>AI FLEXI:</b> ")+esc(x); $("chat").appendChild(d); $("chat").scrollTop=1e9; }
 
-      <div class="sub-controls">
-        <button class="chip" onclick="ask('नमस्ते')">नमस्ते</button>
-        <button class="chip" onclick="ask('पार्लियामेंट क्या है?')">पार्लियामेंट क्या है?</button>
-        <button class="chip" onclick="ask('गया जिला')">गया जिला</button>
-        <button class="chip" onclick="ask('मोहित कौन है?')">मोहित कौन है?</button>
-        <button class="chip" onclick="ask('youtube par hindi songs chalao')">YT Search</button>
-        <button class="chip" onclick="ask('tiktok kholo')">Open TikTok</button>
-        <button id="autoChatChip" class="chip" onclick="toggleAutoChat()">Auto Chat: OFF</button>
-        <button class="chip" onclick="testVoice()">Test Voice</button>
-      </div>
+/* ---------- आवाज़ (TTS) ---------- */
+const isHi=v=>/^hi([-_]|$)/i.test(v.lang||"")||/\bhindi\b|हिन्दी|हिंदी/i.test(v.name||"");
+function loadVoices(){ if(!("speechSynthesis" in window))return; voices=speechSynthesis.getVoices()||[];
+  const h=voices.find(isHi); $("diag").textContent=h?`Voice: ${h.name} (${h.lang})`:"Hindi voice नहीं मिली - Google Hindi आवाज़ चलेगी"; }
+if("speechSynthesis" in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices;}
+function stopSpeak(){ speaking=false; try{audio.pause();}catch(_){} try{speechSynthesis.cancel();}catch(_){} }
+function gtts(text,done){ const parts=text.match(/.{1,170}(\s|$)/g)||[text]; let i=0;
+  const next=()=>{ if(i>=parts.length||!speaking)return done(); audio.src="https://translate.google.com/translate_tts?ie=UTF-8&tl=hi&client=tw-ob&q="+encodeURIComponent(parts[i++]);
+    audio.onended=next; audio.onerror=done; audio.play().catch(done); }; next(); }
+function speak(text){ return new Promise(res=>{
+  stopSpeak(); if(muted||!text){res();return;}
+  speaking=true; try{rec&&listening&&rec.abort();}catch(_){} setStatus("SPEAKING... (बोल रहा हूँ)","s");
+  const fin=()=>{ if(!speaking&&!muted){} speaking=false; setStatus(auto?"LISTENING के लिए तैयार":"SYSTEM READY - IDLE"); res(); if(auto)setTimeout(startListen,500); };
+  const hv=voices.find(isHi);
+  if(hv&&"speechSynthesis" in window){ const u=new SpeechSynthesisUtterance(text); u.voice=hv; u.lang=hv.lang; u.rate=.98; let ok=false;
+    const tm=setTimeout(()=>{if(!ok)gtts(text,fin);},1500);
+    u.onstart=()=>{ok=true;clearTimeout(tm);}; u.onend=()=>{clearTimeout(tm);fin();}; u.onerror=()=>{clearTimeout(tm);gtts(text,fin);};
+    try{speechSynthesis.speak(u);return;}catch(_){clearTimeout(tm);} }
+  gtts(text,fin); }); }
+function updMute(){ $("mute").textContent=muted?"🔇":"🔊"; }
+$("mute").onclick=()=>{ muted=!muted; updMute(); if(muted){stopSpeak();setStatus("VOICE MUTED");} else speak("आवाज़ चालू हो गई है।"); };
+function testVoice(){ muted=false; updMute(); speak("नमस्ते! मैं AI फ्लेक्सी असिस्टेंट बोल रहा हूँ।"); }
 
-      <div id="diagText" class="diag">Ready. Chrome / HTTPS में खोलें ताकि माइक और आवाज़ दोनों चलें।</div>
-    </div>
+/* ---------- माइक (अपने-आप सुनना) ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition; let rec=null;
+if(SR){ rec=new SR(); rec.lang="hi-IN"; rec.interimResults=false; rec.maxAlternatives=1;
+  rec.onstart=()=>{listening=true;$("mic").classList.add("l");$("orb").classList.add("l");$("mic").textContent="🛑 सुन रहा हूँ... बोलें";setStatus("LISTENING... (बोलें)","l");};
+  rec.onresult=e=>{ const x=e.results[0][0].transcript; ask(x); };
+  rec.onerror=e=>{ listening=false; if(e.error=="not-allowed"||e.error=="service-not-allowed"){auto=false;setStatus("माइक परमिशन ब्लॉक है","e");$("diag").textContent="ब्राउज़र सेटिंग में माइक Allow करें।";}
+    else if(e.error=="network"){setStatus("नेटवर्क एरर (Speech)","e");} };
+  rec.onend=()=>{ listening=false; $("mic").classList.remove("l"); $("orb").classList.remove("l");
+    $("mic").textContent=auto?"🛑 बातचीत बंद करें":"🎙️ बातचीत चालू";
+    if(auto&&!speaking&&!busy)setTimeout(startListen,600); else if(!speaking&&!busy)setStatus(auto?"READY":"SYSTEM READY - IDLE"); };
+} else $("diag").textContent="इस ब्राउज़र में माइक सपोर्ट नहीं है, Chrome या टाइपिंग का उपयोग करें।";
+function startListen(){ if(!rec||listening||speaking||busy||!auto)return; try{rec.start();}catch(_){} }
+function toggleAuto(){ auto=!auto; if(auto){startListen();} else { try{rec&&rec.abort();}catch(_){} stopSpeak(); setStatus("बातचीत बंद"); $("mic").textContent="🎙️ बातचीत चालू"; } }
+$("mic").onclick=toggleAuto;
+$("startBtn").onclick=()=>{ $("start").style.display="none"; auto=true; muted=false; updMute();
+  addMsg("a","बातचीत शुरू! आप बोलिए, मैं जवाब दूँगा।"); speak("नमस्ते! मैं आपकी बात सुन रहा हूँ। बोलिए।"); };
 
-    <div class="card">
-      <div class="console-head">
-        <h3>INTERACTION CONSOLE & RESPONSE</h3>
-        <button id="clearBtn" class="clear-btn">CLEAR</button>
-      </div>
-      <div id="chatBox" class="chat">
-        <div class="msg ai">🤖 <b>AI FLEXI:</b> नमस्ते! मैं तैयार हूँ। "SPEAK NOW" दबाकर बोलें या नीचे लिखें।</div>
-      </div>
-      <div class="input-row">
-        <input id="textInput" type="text" placeholder="यहाँ लिखें (जैसे: पार्लियामेंट क्या है)..." />
-        <button id="sendBtn">SEND</button>
-      </div>
-    </div>
-  </div>
+/* ---------- शीट (स्क्रीन पर पैनल) ---------- */
+let camStream=null,camTimer=null;
+function stopCam(){ if(camStream){camStream.getTracks().forEach(x=>x.stop());camStream=null;} clearInterval(camTimer); }
+function closeSheet(){ stopCam(); $("sheet").style.display="none"; $("sheet").innerHTML=""; }
+function sheet(title,html){ stopCam(); const s=$("sheet"); s.innerHTML=`<h3><span>${title}</span><button class="btn r" onclick="closeSheet()">✖ बंद</button></h3>`+html; s.style.display="block"; s.scrollTop=0; }
+function openLink(url,label){ const w=window.open(url,"_blank","noopener"); if(!w) sheet(label||"लिंक",`<p style="margin-bottom:10px">ब्राउज़र ने अपने-आप खुलना रोका है। नीचे बटन दबाएँ:</p><a class="btn g" href="${url}" target="_blank" rel="noopener">▶ ${esc(label||"खोलें")}</a>`); }
 
-  <script>
-    const faceCanvas = document.getElementById("faceCanvas");
-    const fCtx = faceCanvas ? faceCanvas.getContext("2d") : null;
-    const waveCanvas = document.getElementById("waveCanvas");
-    const wCtx = waveCanvas ? waveCanvas.getContext("2d") : null;
-    const statusPill = document.getElementById("statusPill");
-    const waveState = document.getElementById("waveState");
-    const micBtn = document.getElementById("micBtn");
-    const muteBtn = document.getElementById("muteBtn");
-    const chatBox = document.getElementById("chatBox");
-    const textInput = document.getElementById("textInput");
-    const sendBtn = document.getElementById("sendBtn");
-    const clearBtn = document.getElementById("clearBtn");
-    const diagText = document.getElementById("diagText");
-    const autoChatChip = document.getElementById("autoChatChip");
+/* ---------- हेल्पर ---------- */
+const DW={"शून्य":0,"जीरो":0,"ज़ीरो":0,"एक":1,"दो":2,"तीन":3,"चार":4,"पांच":5,"पाँच":5,"छह":6,"छः":6,"छे":6,"सात":7,"आठ":8,"नौ":9,"zero":0,"one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9};
+function getNum(s){ s=s.replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d)); let o=""; s.split(/[\s,\-]+/).forEach(k=>{ if(/^\+?\d+$/.test(k))o+=k; else if(DW[k.toLowerCase()]!==undefined)o+=DW[k.toLowerCase()]; }); return o; }
+function styleOf(q){ let s=""; if(/कार्टून|cartoon/i.test(q))s=", cartoon style"; else if(/एनिमे|anime/i.test(q))s=", anime style"; else if(/3d|थ्री डी/i.test(q))s=", 3d render"; else if(/रियल|असली|real/i.test(q))s=", photorealistic, cinematic"; return s; }
+function promptOf(q){ return q.replace(/बनाओ|बना दो|बनाइए|बनाना है|बनाना|बना|दो|तस्वीर|इमेज|फोटो|फ़ोटो|चित्र|वीडियो|मुझे|मेरे लिए|एक|image|picture|photo|video|generate|create|make|please/gi," ").replace(/\s+/g," ").trim()||"beautiful landscape"; }
+const img=(p,w,h,seed)=>`https://image.pollinations.ai/prompt/${encodeURIComponent(p)}?width=${w}&height=${h}&seed=${seed}&nologo=true`;
 
-    let isMuted = false;
-    let isListening = false;
-    let isSpeaking = false;
-    let autoChat = false;
-    let t = 0;
-    let availableVoices = [];
-    const audioEl = new Audio();
+/* ---------- तस्वीर ---------- */
+function showImage(q){ const p=promptOf(q)+styleOf(q), seed=Math.floor(Math.random()*1e6), url=img(p,768,768,seed);
+  sheet("🖼️ तस्वीर",`<div id="ist" class="diag">तस्वीर बन रही है... (10-30 सेकंड)</div><img id="gi" src="${url}" alt="generated" onload="$('ist').textContent='तैयार!'" onerror="$('ist').textContent='तस्वीर नहीं बनी, फिर कोशिश करें'">
+  <div class="acts"><button class="btn g" onclick="dlImg('${url}')">⬇ सेव</button><button class="btn" onclick="shImg('${url}')">📤 शेयर</button><button class="btn" onclick="showImage(${JSON.stringify(q).replace(/"/g,'&quot;')})">🔄 नई बनाओ</button></div>`); }
+async function dlImg(u){ try{ const b=await (await fetch(u)).blob(); const a=document.createElement("a"); a.href=URL.createObjectURL(b); a.download="flexi.jpg"; a.click(); }catch(_){ window.open(u,"_blank"); } }
+async function shImg(u){ try{ const b=await (await fetch(u)).blob(); const f=new File([b],"flexi.jpg",{type:b.type}); if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]}); else await navigator.share({url:u}); }catch(_){ openLink(u,"तस्वीर खोलें"); } }
 
-    const KB = {
-      "नमस्ते": "नमस्ते! मैं AI फ्लेक्सी असिस्टेंट हूँ। आज मैं आपकी क्या मदद कर सकता हूँ?",
-      "हेलो": "नमस्ते! बताइए, मैं क्या सहायता कर सकता हूँ?",
-      "पार्लियामेंट": "पार्लियामेंट यानी संसद भारत की सर्वोच्च कानून बनाने वाली संस्था है। इसमें राष्ट्रपति, लोकसभा और राज्यसभा शामिल हैं।",
-      "संसद": "संसद देश की सर्वोच्च विधायी संस्था है, जिसका मुख्य काम कानून बनाना और बजट पारित करना है।",
-      "गया": "गया बिहार का ऐतिहासिक जिला है, जो फल्गु नदी के किनारे स्थित है और बोधगया के लिए प्रसिद्ध है।",
-      "मोहित": "मोहित शेरघाटी, सामोद बीघा गांव, गया के युवा डेवलपर हैं, जिन्होंने AI फ्लेक्सी असिस्टेंट का कॉन्सेप्ट बनाया है।"
-    };
+/* ---------- वीडियो (तस्वीरों से स्लाइड-वीडियो) ---------- */
+async function makeVideo(q){ const base=promptOf(q)+styleOf(q), W=480,H=854;
+  const sc=["wide establishing shot","close-up detail","dynamic moment","dramatic final shot"];
+  sheet("🎬 वीडियो",`<div id="vst" class="diag">4 दृश्य बन रहे हैं... (1 मिनट तक लग सकता है)</div><div id="vbox"></div>`);
+  const ims=[]; const seed=Math.floor(Math.random()*1e6);
+  for(let i=0;i<sc.length;i++){ const im=new Image(); im.crossOrigin="anonymous";
+    const ok=await new Promise(r=>{im.onload=()=>r(true);im.onerror=()=>r(false);im.src=img(base+", "+sc[i],W,H,seed+i);});
+    if(ok){ims.push(im); if($("vst"))$("vst").textContent=`दृश्य ${ims.length}/4 तैयार`;} }
+  if(!ims.length){ if($("vst"))$("vst").textContent="वीडियो के दृश्य नहीं बने, फिर कोशिश करें।"; return; }
+  const cv=document.createElement("canvas"); cv.width=W; cv.height=H; const cx=cv.getContext("2d");
+  let rc=null,chunks=[];
+  try{ if(!window.MediaRecorder)throw 0; const st=cv.captureStream(30); const mt=MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm";
+    rc=new MediaRecorder(st,{mimeType:mt}); rc.ondataavailable=e=>e.data.size&&chunks.push(e.data); rc.start(); }catch(_){ rc=null; }
+  const per=3000, tot=per*ims.length, t0=performance.now();
+  await new Promise(done=>{ (function fr(){ const el=performance.now()-t0; if(el>=tot)return done();
+    const i=Math.min(ims.length-1,Math.floor(el/per)), lt=(el%per)/per, z=1+.12*lt;
+    cx.fillStyle="#000"; cx.fillRect(0,0,W,H); cx.save(); cx.translate(W/2,H/2); cx.scale(z,z);
+    try{cx.drawImage(ims[i],-W/2,-H/2,W,H);}catch(_){} cx.restore();
+    if(lt<.12){cx.fillStyle=`rgba(0,0,0,${1-lt/.12})`;cx.fillRect(0,0,W,H);}
+    requestAnimationFrame(fr); })(); });
+  const box=$("vbox"); if(!box)return;
+  if(rc){ await new Promise(r=>{rc.onstop=r; rc.stop();}); const url=URL.createObjectURL(new Blob(chunks,{type:"video/webm"}));
+    $("vst").textContent="वीडियो तैयार!"; box.innerHTML=`<video src="${url}" controls autoplay playsinline loop></video><div class="acts"><a class="btn g" href="${url}" download="flexi-video.webm">⬇ वीडियो सेव करें</a></div>`; }
+  else { $("vst").textContent="वीडियो फ़ाइल नहीं बन सकी, दृश्य नीचे हैं:"; box.innerHTML=ims.map(i=>`<img src="${i.src}">`).join(""); } }
 
-    window.addEventListener("error", (e) => {
-      if (diagText) diagText.textContent = "JS Error: " + (e.message || "unknown");
-    });
+/* ---------- कॉल और मैसेज ---------- */
+function callPanel(num){ sheet("📞 फ़ोन कॉल",`<div class="f"><input id="cn" type="tel" placeholder="फ़ोन नंबर" value="${esc(num||"")}"></div>
+  <div class="acts"><button class="btn g" onclick="doCall()">📞 कॉल लगाएँ</button></div>
+  <p class="diag">ब्राउज़र सुरक्षा के कारण फ़ोन का डायलर खुलेगा, कॉल का हरा बटन आपको खुद दबाना होगा।</p>`); }
+function doCall(){ const n=$("cn").value.replace(/[^\d+]/g,""); if(n.length<5){speak("सही नंबर डालें।");return;} location.href="tel:"+n; }
+function msgPanel(num,text){ sheet("💬 मैसेज",`<div class="f"><input id="mn" type="tel" placeholder="नंबर" value="${esc(num||"")}"><textarea id="mt" rows="3" placeholder="मैसेज लिखें">${esc(text||"")}</textarea></div>
+  <div class="acts"><button class="btn g" onclick="sendMsg('sms')">📩 SMS</button><button class="btn" onclick="sendMsg('wa')">🟢 WhatsApp</button></div>
+  <p class="diag">मैसेज ऐप खुलेगा, भेजने का बटन आपको दबाना होगा।</p>`); }
+function sendMsg(k){ let n=$("mn").value.replace(/[^\d]/g,""),m=$("mt").value; if(n.length==10)n="91"+n;
+  if(k=="sms")location.href=`sms:${n}?body=${encodeURIComponent(m)}`; else openLink(`https://wa.me/${n}?text=${encodeURIComponent(m)}`,"WhatsApp खोलें"); }
 
-    function setStatus(text, mode = "idle") {
-      if (!statusPill) return;
-      statusPill.textContent = "● " + text;
-      statusPill.className = "status-pill " + (mode === "idle" ? "" : mode);
-      if (waveState) waveState.textContent = mode.toUpperCase();
-    }
+/* ---------- कैमरा / चेहरा स्कैन ---------- */
+async function camPanel(){ sheet("📷 चेहरा स्कैन",`<div style="position:relative"><video id="cv" autoplay playsinline muted></video><canvas id="co" style="position:absolute;left:0;top:0;width:100%;height:100%;background:none;border:0"></canvas></div><div id="cs" class="diag">कैमरा खुल रहा है...</div>`);
+  try{ camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}}); const v=$("cv"); v.srcObject=camStream; await v.play();
+    if(!("FaceDetector" in window)){ $("cs").textContent="कैमरा चालू है। इस ब्राउज़र में चेहरा पहचानने की सुविधा नहीं है।"; return; }
+    const fd=new FaceDetector({fastMode:true,maxDetectedFaces:5}), co=$("co");
+    camTimer=setInterval(async()=>{ try{ const f=await fd.detect(v); co.width=v.videoWidth; co.height=v.videoHeight; const c=co.getContext("2d");
+      c.clearRect(0,0,co.width,co.height); c.strokeStyle="#00ff88"; c.lineWidth=4; f.forEach(x=>{const b=x.boundingBox;c.strokeRect(b.x,b.y,b.width,b.height);});
+      $("cs").textContent=f.length?`${f.length} चेहरा मिला`:"कोई चेहरा नहीं दिखा"; }catch(_){} },600);
+  }catch(e){ $("cs").textContent="कैमरा नहीं खुला: अनुमति (Allow) दें।"; } }
 
-    function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-    }
+/* ---------- TikTok / YouTube ---------- */
+const TT=/tiktok|tik tok|टिकटोक|टिकटॉक|टिक टोक|टिक टॉक/i, YT=/youtube|you tube|यूट्यूब|यू ट्यूब|यूटयूब/i;
+function appCmd(q){
+  const tt=TT.test(q),yt=YT.test(q),set=/setting|सेटिंग/i.test(q),lg=/login|लॉगिन|लॉग इन/i.test(q),tr=/trending|ट्रेंडिंग|ट्रेंड/i.test(q);
+  if(tt&&(set||lg)){ sheet("TikTok",`<p style="margin-bottom:10px">सुरक्षा के कारण मैं आपकी जगह लॉगिन या सेटिंग नहीं बदल सकता। सही पेज खोल देता हूँ, आप खुद कर लें।</p><div class="acts"><a class="btn g" target="_blank" rel="noopener" href="https://www.tiktok.com/login">🔑 लॉगिन</a><a class="btn" target="_blank" rel="noopener" href="https://www.tiktok.com/setting">⚙️ सेटिंग</a></div>`);
+    return "TikTok का "+(lg?"लॉगिन":"सेटिंग")+" पेज स्क्रीन पर है। नीचे बटन दबाएँ।"; }
+  if(yt&&set){ sheet("YouTube",`<div class="acts"><a class="btn g" target="_blank" rel="noopener" href="https://www.youtube.com/account">⚙️ अकाउंट सेटिंग</a><a class="btn" target="_blank" rel="noopener" href="https://studio.youtube.com">🎥 Studio</a></div>`); return "YouTube की सेटिंग का पेज स्क्रीन पर है।"; }
+  if(tr||(yt&&tr)){ sheet("🔥 ट्रेंडिंग",`<div class="acts"><a class="btn g" target="_blank" rel="noopener" href="https://www.youtube.com/feed/trending">▶ YouTube ट्रेंडिंग</a><a class="btn" target="_blank" rel="noopener" href="https://www.tiktok.com/explore">TikTok Explore</a></div>`); return "ट्रेंडिंग वीडियो के बटन स्क्रीन पर हैं।"; }
+  if(tt&&!(yt&&q.search(YT)>q.search(TT))){ openLink("https://www.tiktok.com/","TikTok खोलें"); return "TikTok खोल रहा हूँ।"; }
+  if(yt){ const s=q.replace(/youtube|you tube|यूट्यूब|यू ट्यूब|यूटयूब|par|पर|में|mein|chalao|चलाओ|search|सर्च|खोजो|ढूंढो|kholo|खोलो|ओपन|open|करो|मुझे/gi," ").replace(/\s+/g," ").trim();
+    if(!s){ openLink("https://www.youtube.com/","YouTube खोलें"); return "YouTube खोल रहा हूँ."; }
+    openLink("https://www.youtube.com/results?search_query="+encodeURIComponent(s),"YouTube पर खोजें"); return `YouTube पर "${s}" खोज रहा हूँ।`; }
+  return null; }
 
-    function addMsg(role, text) {
-      if (!chatBox) return;
-      const div = document.createElement("div");
-      div.className = "msg " + role;
-      div.innerHTML = role === "user"
-        ? `👤 <b>आप:</b> ${escapeHtml(text)}`
-        : `🤖 <b>AI FLEXI:</b> ${escapeHtml(text)}`;
-      chatBox.appendChild(div);
-      chatBox.scrollTop = chatBox.scrollHeight;
-    }
+/* ---------- कमांड पहचान ---------- */
+const GEN=/बना|generate|create|make/i;
+function route(q){
+  if(/बातचीत बंद|चुप हो|stop listening|बंद हो जाओ/i.test(q)){ auto=false; try{rec&&rec.abort();}catch(_){} return "ठीक है, बातचीत बंद कर रहा हूँ।"; }
+  if(/पैनल बंद|स्क्रीन बंद|close|विंडो बंद/i.test(q)){ closeSheet(); return "बंद कर दिया।"; }
+  if(/कॉल|फोन लगा|फ़ोन लगा|dial|call/i.test(q)){ const n=getNum(q); callPanel(n); return n.length>=5?"कॉल का पैनल खोल दिया, नंबर भर दिया है।":"कॉल का पैनल खोल दिया, नंबर डालें।"; }
+  if(/मैसेज|message|sms|व्हाट्सएप|व्हाट्सअप|whatsapp/i.test(q)){ const n=getNum(q); const m=(q.split(/लिखो|कहो|कि |भेजो/)[1]||"").trim(); msgPanel(n,m); return "मैसेज का पैनल स्क्रीन पर है।"; }
+  if(/वीडियो|video/i.test(q)&&GEN.test(q)){ makeVideo(q); return "वीडियो बना रहा हूँ, कुछ देर रुकिए।"; }
+  if(/तस्वीर|इमेज|फोटो|फ़ोटो|चित्र|image|picture|photo/i.test(q)&&GEN.test(q)){ showImage(q); return "तस्वीर बना रहा हूँ।"; }
+  if(/स्कैन|scan|चेहरा|फेस|face|कैमरा|camera/i.test(q)){ camPanel(); return "कैमरा चालू कर रहा हूँ, चेहरा स्कैन हो रहा है।"; }
+  return appCmd(q); }
 
-    function loadVoices() {
-      if (!("speechSynthesis" in window)) return;
-      availableVoices = window.speechSynthesis.getVoices() || [];
-      const hi = availableVoices.find(v => /hi|hindi/i.test(v.lang + " " + v.name));
-      if (diagText) {
-        diagText.textContent = hi
-          ? `Voice ready: ${hi.name} (${hi.lang})`
-          : `Voices loaded: ${availableVoices.length} (Hindi fallback active)`;
-      }
-    }
+/* ---------- AI से बातचीत ---------- */
+async function aiChat(q){
+  hist.push({role:"user",content:q}); hist=hist.slice(-8);
+  const sys="तुम 'AI फ्लेक्सी' हो, एक दोस्ताना हिंदी वॉइस असिस्टेंट। हमेशा सरल हिंदी में 1 से 3 छोटे वाक्यों में जवाब दो। इमोजी और सूची मत लगाओ।";
+  const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),20000);
+  try{ const r=await fetch("https://text.pollinations.ai/openai",{method:"POST",headers:{"Content-Type":"application/json"},signal:ctl.signal,
+      body:JSON.stringify({model:"openai",messages:[{role:"system",content:sys},...hist]})});
+    const d=await r.json(); const a=d.choices&&d.choices[0]&&d.choices[0].message.content; clearTimeout(tm);
+    if(a){ hist.push({role:"assistant",content:a}); return a.trim(); } }catch(_){ clearTimeout(tm); }
+  return null; }
+async function getReply(q){
+  const r=route(q); if(r)return r;
+  for(const k in KB) if(q.includes(k))return KB[k];
+  const a=await aiChat(q); if(a)return a;
+  return "अभी इंटरनेट या AI सर्विस से जवाब नहीं मिल रहा, थोड़ी देर में फिर कोशिश करें।"; }
+async function ask(q){ q=(q||"").trim(); if(!q)return; busy=true; addMsg("u",q); setStatus("THINKING...","s");
+  const r=await getReply(q); busy=false; addMsg("a",r); await speak(r); if(auto&&!speaking)startListen(); }
 
-    if ("speechSynthesis" in window) {
-      loadVoices();
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
+$("send").onclick=()=>{ const v=$("txt").value.trim(); if(!v)return; $("txt").value=""; ask(v); };
+$("txt").onkeydown=e=>{ if(e.key=="Enter")$("send").click(); };
+$("clr").onclick=()=>{ $("chat").innerHTML='<div class="m a">🤖 <b>AI FLEXI:</b> कंसोल साफ़ हो गया।</div>'; hist=[]; };
 
-    function updateMuteUI() {
-      if (!muteBtn) return;
-      muteBtn.textContent = isMuted ? "🔇" : "🔊";
-      muteBtn.classList.toggle("muted", isMuted);
-    }
-    updateMuteUI();
+/* ---------- छोटा करें (तैरता गोला) ---------- */
+$("minBtn").onclick=()=>{ $("app").style.display="none"; $("orb").style.display="flex"; };
+$("orb").onclick=()=>{ $("app").style.display="flex"; $("orb").style.display="none"; };
 
-    function stopSpeaking() {
-      isSpeaking = false;
-      try { audioEl.pause(); } catch (_) {}
-      if ("speechSynthesis" in window) {
-        try { window.speechSynthesis.cancel(); } catch (_) {}
-      }
-    }
-
-    muteBtn.addEventListener("click", () => {
-      isMuted = !isMuted;
-      updateMuteUI();
-      if (isMuted) {
-        stopSpeaking();
-        setStatus("VOICE MUTED", "idle");
-      } else {
-        speak("आवाज़ चालू हो गई है।");
-      }
-    });
-
-    function playGoogleTTSFallback(text, onDone) {
-      const shortText = text.slice(0, 180);
-      const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=hi&client=tw-ob&q=${encodeURIComponent(shortText)}`;
-      audioEl.src = url;
-      audioEl.onended = onDone;
-      audioEl.onerror = onDone;
-      audioEl.play().catch(onDone);
-    }
-
-    async function speak(text) {
-      stopSpeaking();
-      if (isMuted || !text) return;
-
-      isSpeaking = true;
-      setStatus("SPEAKING... (बोल रहा हूँ)", "speaking");
-
-      const finishSpeak = () => {
-        isSpeaking = false;
-        if (!isListening) setStatus("SYSTEM READY - IDLE", "idle");
-        if (autoChat && !isListening) {
-          setTimeout(() => startListening(), 450);
-        }
-      };
-
-      if ("speechSynthesis" in window) {
-        const utter = new SpeechSynthesisUtterance(text);
-        const hiVoice = availableVoices.find(v => /hi(-|_)?in/i.test(v.lang)) ||
-                        availableVoices.find(v => /hi|hindi/i.test(v.lang + " " + v.name)) ||
-                        availableVoices.find(v => /en(-|_)?in/i.test(v.lang));
-        if (hiVoice) utter.voice = hiVoice;
-        utter.lang = hiVoice ? hiVoice.lang : "hi-IN";
-        utter.rate = 0.98;
-
-        let started = false;
-        const fallbackTimer = setTimeout(() => {
-          if (!started) playGoogleTTSFallback(text, finishSpeak);
-        }, 1400);
-
-        utter.onstart = () => { started = true; clearTimeout(fallbackTimer); };
-        utter.onend = () => { clearTimeout(fallbackTimer); finishSpeak(); };
-        utter.onerror = () => { clearTimeout(fallbackTimer); playGoogleTTSFallback(text, finishSpeak); };
-
-        try {
-          window.speechSynthesis.speak(utter);
-          return;
-        } catch (_) {
-          clearTimeout(fallbackTimer);
-        }
-      }
-
-      playGoogleTTSFallback(text, finishSpeak);
-    }
-
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let recognition = null;
-
-    if (SR) {
-      recognition = new SR();
-      recognition.lang = "hi-IN";
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
-
-      recognition.onstart = () => {
-        isListening = true;
-        micBtn.classList.add("listening");
-        micBtn.textContent = "🛑 LISTENING... (बोलें)";
-        setStatus("LISTENING... (कृपया बोलें)", "listening");
-      };
-
-      recognition.onresult = (e) => {
-        const transcript = e.results[0][0].transcript;
-        ask(transcript);
-      };
-
-      recognition.onerror = (e) => {
-        isListening = false;
-        micBtn.classList.remove("listening");
-        micBtn.textContent = "🎙️ SPEAK NOW (बोलें)";
-        const reasons = {
-          "not-allowed": "माइक परमिशन ब्लॉक है (HTTPS/Chrome में खोलें)",
-          "audio-capture": "माइक्रोफ़ोन नहीं मिला",
-          "no-speech": "आवाज़ सुनाई नहीं दी, फिर बोलें",
-          "network": "नेटवर्क एरर (Speech API)"
-        };
-        setStatus(reasons[e.error] || "MIC ERROR: " + e.error, "error");
-        if (diagText) diagText.textContent = `Mic error (${e.error}): नीचे टाइप करके भी पूछ सकते हैं।`;
-      };
-
-      recognition.onend = () => {
-        isListening = false;
-        micBtn.classList.remove("listening");
-        micBtn.textContent = "🎙️ SPEAK NOW (बोलें)";
-        if (!isSpeaking) setStatus("SYSTEM READY - IDLE", "idle");
-      };
-    } else if (diagText) {
-      diagText.textContent = "इस ब्राउज़र में SpeechRecognition उपलब्ध नहीं है; Google Chrome या टाइपिंग का उपयोग करें।";
-    }
-
-    function startListening() {
-      stopSpeaking();
-      if (!recognition) {
-        setStatus("MIC NOT SUPPORTED - USE TEXT", "error");
-        return;
-      }
-      if (isListening) {
-        recognition.stop();
-        return;
-      }
-      try {
-        recognition.start();
-      } catch (_) {
-        setStatus("MIC START FAILED - TRY AGAIN", "error");
-      }
-    }
-
-    micBtn.addEventListener("click", startListening);
-
-    async function handleAppCommands(query) {
-      const lower = query.toLowerCase();
-      if (lower.includes("tiktok") && (lower.includes("login") || lower.includes("setting") || lower.includes("सेटिंग"))) {
-        return "ब्राउज़र सुरक्षा के कारण यह HTML टूल TikTok में लॉगिन या सेटिंग्स अपने आप नहीं बदल सकता। मैं TikTok खोल सकता हूँ, पर लॉगिन/सेटिंग्स आपको खुद करनी होंगी।";
-      }
-      if (lower.includes("tiktok")) {
-        window.open("https://www.tiktok.com/", "_blank", "noopener,noreferrer");
-        return "TikTok खोल रहा हूँ।";
-      }
-      if (lower.includes("youtube") && (lower.includes("setting") || lower.includes("सेटिंग"))) {
-        window.open("https://www.youtube.com/account", "_blank", "noopener,noreferrer");
-        return "YouTube की हर सेटिंग HTML से नहीं बदलती; मैं YouTube अकाउंट पेज खोल रहा हूँ।";
-      }
-      if (lower.includes("youtube") || lower.includes("यूट्यूब") || lower.includes("chalao") || lower.includes("चलाओ")) {
-        const q = query.replace(/youtube|यूट्यूब|par|पर|chalao|चलाओ|search|खोजो|kholo|खोलो/gi, "").trim() || "trending";
-        window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, "_blank", "noopener,noreferrer");
-        return `YouTube पर "${q}" खोज रहा हूँ।`;
-      }
-      return null;
-    }
-
-    async function getReply(query) {
-      const appReply = await handleAppCommands(query);
-      if (appReply) return appReply;
-
-      const q = query.trim();
-      const lower = q.toLowerCase();
-      for (const k of Object.keys(KB)) {
-        if (lower.includes(k.toLowerCase())) return KB[k];
-      }
-
-      try {
-        const topic = encodeURIComponent(q.replace(/[?।.!]/g, "").trim());
-        const r = await fetch(`https://hi.wikipedia.org/api/rest_v1/page/summary/${topic}`);
-        if (r.ok) {
-          const d = await r.json();
-          if (d.extract) return d.extract.slice(0, 320);
-        }
-      } catch (_) {}
-
-      return `मैंने आपका सवाल सुना: "${q}"। इसके बारे में पूरा उत्तर ऑफ़लाइन नहीं मिला, लेकिन मैं आपकी मदद के लिए तैयार हूँ।`;
-    }
-
-    async function ask(query) {
-      const clean = (query || "").trim();
-      if (!clean) return;
-      addMsg("user", clean);
-      setStatus("THINKING...", "speaking");
-      const reply = await getReply(clean);
-      addMsg("ai", reply);
-      await speak(reply);
-    }
-
-    function testVoice() {
-      isMuted = false;
-      updateMuteUI();
-      addMsg("ai", "टेस्ट: मैं AI फ्लेक्सी असिस्टेंट बोल रहा हूँ।");
-      speak("नमस्ते! मैं AI फ्लेक्सी असिस्टेंट बोल रहा हूँ।");
-    }
-
-    function toggleAutoChat() {
-      autoChat = !autoChat;
-      autoChatChip.textContent = "Auto Chat: " + (autoChat ? "ON" : "OFF");
-      autoChatChip.classList.toggle("active", autoChat);
-      if (autoChat && !isListening && !isSpeaking) startListening();
-    }
-
-    sendBtn.addEventListener("click", () => {
-      const val = textInput.value.trim();
-      if (!val) return;
-      textInput.value = "";
-      ask(val);
-    });
-
-    textInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") sendBtn.click();
-    });
-
-    clearBtn.addEventListener("click", () => {
-      chatBox.innerHTML = `<div class="msg ai">🤖 <b>AI FLEXI:</b> कंसोल साफ़ हो गया।</div>`;
-    });
-
-    function safeRenderLoop() {
-      try {
-        t += 0.05;
-        if (fCtx && faceCanvas) {
-          const w = faceCanvas.width, h = faceCanvas.height, cx = w / 2, cy = h / 2;
-          fCtx.clearRect(0, 0, w, h);
-          fCtx.strokeStyle = isListening ? "#ff4d79" : "#00e5ff";
-          fCtx.lineWidth = 2;
-
-          fCtx.beginPath();
-          fCtx.arc(cx, cy, 102, 0, Math.PI * 2);
-          fCtx.stroke();
-
-          fCtx.beginPath();
-          fCtx.ellipse(cx, cy - 4, 54, 72, 0, 0, Math.PI * 2);
-          fCtx.stroke();
-
-          const blink = Math.sin(t * 1.5) > 0.96 ? 1 : 7;
-          fCtx.fillStyle = isListening ? "#ff4d79" : "#00ffcc";
-          fCtx.beginPath();
-          fCtx.ellipse(cx - 21, cy - 16, 10, blink, 0, 0, Math.PI * 2);
-          fCtx.ellipse(cx + 21, cy - 16, 10, blink, 0, 0, Math.PI * 2);
-          fCtx.fill();
-
-          fCtx.beginPath();
-          fCtx.moveTo(cx, cy - 12);
-          fCtx.lineTo(cx, cy + 20);
-          fCtx.lineTo(cx - 8, cy + 24);
-          fCtx.stroke();
-
-          const mouthH = isSpeaking ? (Math.abs(Math.sin(t * 7)) * 14 + 3) : (isListening ? 7 : 2);
-          fCtx.beginPath();
-          fCtx.ellipse(cx, cy + 44, 20, mouthH, 0, 0, Math.PI * 2);
-          fCtx.stroke();
-        }
-
-        if (wCtx && waveCanvas) {
-          const ww = waveCanvas.width, wh = waveCanvas.height, mid = wh / 2;
-          wCtx.clearRect(0, 0, ww, wh);
-          wCtx.strokeStyle = isListening ? "#ff4d79" : (isSpeaking ? "#00ff88" : "#00a8cc");
-          wCtx.lineWidth = 2.5;
-          wCtx.beginPath();
-          const amp = isListening ? 22 : (isSpeaking ? 18 : 4);
-          for (let x = 0; x < ww; x += 4) {
-            const y = mid + Math.sin(x * 0.05 + t * 3) * amp;
-            if (x === 0) wCtx.moveTo(x, y);
-            else wCtx.lineTo(x, y);
-          }
-          wCtx.stroke();
-        }
-      } catch (err) {
-        if (diagText) diagText.textContent = "Render error: " + err.message;
-      }
-      requestAnimationFrame(safeRenderLoop);
-    }
-    requestAnimationFrame(safeRenderLoop);
-  </script>
+/* ---------- चेहरा और तरंग एनिमेशन ---------- */
+(function loop(){ t+=.05;
+  const w=260,cx=130,cy=130; fc.clearRect(0,0,w,w); fc.strokeStyle=listening?"#ff4d79":"#00e5ff"; fc.lineWidth=2;
+  fc.beginPath(); fc.arc(cx,cy,102,0,7); fc.stroke(); fc.beginPath(); fc.ellipse(cx,cy-4,54,72,0,0,7); fc.stroke();
+  const bl=Math.sin(t*1.5)>.96?1:7; fc.fillStyle=listening?"#ff4d79":"#00ffcc"; fc.beginPath();
+  fc.ellipse(cx-21,cy-16,10,bl,0,0,7); fc.ellipse(cx+21,cy-16,10,bl,0,0,7); fc.fill();
+  fc.beginPath(); fc.moveTo(cx,cy-12); fc.lineTo(cx,cy+20); fc.lineTo(cx-8,cy+24); fc.stroke();
+  const mh=speaking?Math.abs(Math.sin(t*7))*14+3:(listening?7:2); fc.beginPath(); fc.ellipse(cx,cy+44,20,mh,0,0,7); fc.stroke();
+  const ww=460,wh=50; wc.clearRect(0,0,ww,wh); wc.strokeStyle=listening?"#ff4d79":(speaking?"#00ff88":"#00a8cc"); wc.lineWidth=2.5; wc.beginPath();
+  const amp=listening?18:(speaking?15:3); for(let x=0;x<ww;x+=4){ const y=wh/2+Math.sin(x*.05+t*3)*amp; x?wc.lineTo(x,y):wc.moveTo(x,y); } wc.stroke();
+  requestAnimationFrame(loop); })();
+window.addEventListener("error",e=>{ $("diag").textContent="JS Error: "+e.message; });
+</script>
 </body>
 </html>
